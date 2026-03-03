@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MTom Store - Package Shop</title>
+    <script src="https://cdn.jsdelivr.net/npm/appwrite@14.0.0"></script>
+    <style>
+        :root {
+            --rgb-glow: linear-gradient(45deg, #ff0000, #ff7300, #fffb00, #48ff00, #00ffd5, #002bff, #7a00ff, #ff00c8, #ff0000);
+            --dark: #0b1120;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--dark);
+            display: flex; justify-content: center; align-items: center;
+            min-height: 100vh; margin: 0; color: white;
+        }
+        /* RGB Card Style */
+        .card {
+            background: #1e293b; padding: 30px; border-radius: 20px;
+            width: 350px; text-align: center; position: relative;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+        .card::before {
+            content: ''; position: absolute; top: -2px; left: -2px;
+            width: calc(100% + 4px); height: calc(100% + 4px);
+            background: var(--rgb-glow); background-size: 400%;
+            z-index: -1; border-radius: 22px; animation: animate 20s linear infinite;
+        }
+        @keyframes animate { 0% { background-position: 0 0; } 50% { background-position: 400% 0; } 100% { background-position: 0 0; } }
+
+        .logo { font-size: 28px; font-weight: bold; color: #f27121; margin-bottom: 20px; display: block; }
+        input { 
+            width: 100%; padding: 12px; margin-bottom: 15px; border-radius: 10px;
+            border: none; outline: none; background: #334155; color: white; box-sizing: border-box;
+        }
+        .btn {
+            width: 100%; padding: 14px; border: none; border-radius: 10px;
+            font-weight: bold; cursor: pointer; transition: 0.3s;
+        }
+        .btn-otp { background: #f27121; color: white; }
+        .btn-buy { background: #48ff00; color: #000; margin-top: 10px; }
+        
+        /* Package Styles */
+        .package-item {
+            background: #0f172a; padding: 15px; border-radius: 10px;
+            margin-bottom: 10px; text-align: left; border-left: 4px solid #f27121;
+        }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div id="login-window" class="card">
+    <div id="step-phone">
+        <span class="logo">MTom Store</span>
+        <p>Mytel Login</p>
+        <input type="tel" id="phoneNum" value="09675447420">
+        <button class="btn btn-otp" onclick="handleSendOTP()">OTP တောင်းခံမည်</button>
+    </div>
+
+    <div id="step-otp" class="hidden">
+        <span class="logo">MTom Store</span>
+        <p style="color: #48ff00;">OTP ပို့ပြီးပါပြီ</p>
+        <input type="number" id="otpCode" placeholder="Enter OTP Code">
+        <button class="btn btn-otp" style="background: #1e293b;" onclick="handleVerifyLogin()">LOGIN</button>
+    </div>
+</div>
+
+<div id="package-window" class="card hidden">
+    <span class="logo">MB ဝယ်ယူရန်</span>
+    <p id="user-display" style="font-size: 14px;"></p>
+    
+    <div class="package-item">
+        <strong>950 MB</strong><br>
+        <small>Price: 950 Ks | 30 Days</small>
+        <button class="btn btn-buy" onclick="buyMB('950MB')">ဝယ်မည်</button>
+    </div>
+
+    <div class="package-item">
+        <strong>2500 MB</strong><br>
+        <small>Price: 1900 Ks | 30 Days</small>
+        <button class="btn btn-buy" onclick="buyMB('2500MB')">ဝယ်မည်</button>
+    </div>
+
+    <button class="btn" style="background: red; margin-top: 10px;" onclick="location.reload()">LOGOUT</button>
+</div>
+
+<script>
+    const { Client, Functions } = Appwrite;
+    const client = new Client()
+        .setEndpoint('https://cloud.appwrite.io/v1')
+        .setProject('69a6e3e7001bc7ac3f8b');
+
+    const functions = new Functions(client);
+    let userPhone = "";
+
+    async function handleSendOTP() {
+        userPhone = document.getElementById('phoneNum').value;
+        try {
+            await functions.createExecution('69a6ea180021c86f9c4f', JSON.stringify({ action: 'send', phoneNumber: userPhone }));
+            document.getElementById('step-phone').classList.add('hidden');
+            document.getElementById('step-otp').classList.remove('hidden');
+        } catch (e) { alert("Error: " + e.message); }
+    }
+
+    async function handleVerifyLogin() {
+        const otp = document.getElementById('otpCode').value;
+        try {
+            const execution = await functions.createExecution('69a6ea180021c86f9c4f', JSON.stringify({ action: 'verify', phoneNumber: userPhone, otpCode: otp }));
+            const data = JSON.parse(execution.response);
+            
+            if (data.errorCode === "0" || data.message === "SUCCESSFUL") {
+                // Login အောင်မြင်လျှင် Window ပြောင်းမည်
+                document.getElementById('login-window').classList.add('hidden');
+                document.getElementById('package-window').classList.remove('hidden');
+                document.getElementById('user-display').innerText = "ဖုန်းနံပါတ်: " + userPhone;
+            } else {
+                alert("OTP မှားနေပါသည်");
+            }
+        } catch (e) { alert("Error: " + e.message); }
+    }
+
+    function buyMB(package) {
+        alert(package + " ဝယ်ယူမှု တောင်းဆိုလိုက်ပါပြီ။");
+    }
+</script>
+</body>
+</html>
